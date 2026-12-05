@@ -1,6 +1,11 @@
+import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { EscrowCard } from "@/components/escrow-card";
 import { Notice } from "@/components/notice";
+import { ensureCompanyAgent, escrowForJob, quoteHire, specialistAgentId } from "@/lib/audd";
+import { formatAudd } from "@/lib/audd-format";
 import { formatMoney } from "@/lib/format";
 import { messageFor, t } from "@/lib/i18n";
 import { canMutateJob, jobReadDecision } from "@/lib/job-access";
@@ -37,6 +42,21 @@ export default async function CheckoutPage({
   const allowMutate = canMutateJob(job.tenantId, user);
   const total = job.priceMinor;
   const error = messageFor(locale, query.error);
+  let auddQuote: Awaited<ReturnType<typeof quoteHire>> | null = null;
+  let auddBalance: bigint | null = null;
+  let auddStatus: string | null = null;
+  let auddFailed = false;
+  if (user && allowMutate && job.status === "checkout") {
+    try {
+      auddQuote = await quoteHire(job);
+      const wallet = await ensureCompanyAgent(user.id, `${user.name}'s hiring agent`);
+      auddBalance = wallet.balanceMinor;
+      auddStatus = (await escrowForJob(job.id))?.status ?? null;
+    } catch {
+      auddFailed = true;
+    }
+  }
+  const fundable = auddStatus === null || auddStatus === "cancelled" || auddStatus === "refunded";
   let stripeReady = false;
   try {
     stripeReady = stripeTestNetworkEnabled();
@@ -71,6 +91,38 @@ export default async function CheckoutPage({
           </button>
         </form> : null}
       </section>
+      {query.notice === "audd_pending" ? <Notice tone="info">{t(locale, "checkout.noticePending")}</Notice> : null}
+      {!user && job.status === "checkout" ? <Notice>{t(locale, "checkout.auddSignIn")}</Notice> : null}
+      {auddFailed ? <Notice tone="error">{messageFor(locale, "audd_provider")}</Notice> : null}
+      {auddQuote && auddBalance !== null ? (
+        <div className="grid gap-4">
+          <EscrowCard
+            locale={locale}
+            title={t(locale, "checkout.auddTitle")}
+            note={t(locale, "checkout.auddLede")}
+            rows={[
+              { label: t(locale, "checkout.auddBalance"), value: formatAudd(auddBalance) },
+              { label: t(locale, "checkout.auddTotal"), value: formatAudd(auddQuote.amountMinor) },
+              { label: t(locale, "checkout.auddSpecialist"), value: specialistAgentId(job.listingSlug) },
+              { label: t(locale, "escrow.fee"), value: formatAudd(auddQuote.platformFeeMinor) },
+              { label: t(locale, "escrow.specialist"), value: formatAudd(auddQuote.specialistMinor) },
+              { label: t(locale, "escrow.review"), value: formatAudd(auddQuote.reviewFeeMinor) },
+              { label: t(locale, "escrow.rate"), value: auddQuote.rate },
+            ]}
+            status={auddStatus}
+            fund={allowMutate && fundable ? { jobId: job.id, idempotencyKey: randomUUID() } : undefined}
+          />
+          {auddBalance < auddQuote.amountMinor ? (
+            <p className="text-sm">
+              {t(locale, "checkout.auddShort")}{" "}
+              <Link className="underline" href={`/${locale}/wallet`}>{t(locale, "checkout.auddTopUp")}</Link>
+            </p>
+          ) : null}
+          {auddStatus === "pending_approval" ? (
+            <p className="text-sm"><Link className="underline" href={`/${locale}/wallet`}>{t(locale, "wallet.approvals")}</Link></p>
+          ) : null}
+        </div>
+      ) : null}
     </main>
   );
 }

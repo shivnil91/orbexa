@@ -103,6 +103,8 @@ export default async function AccountPage({
         <SubmitButton label={t(locale, "auth.save")} pendingLabel={t(locale, "pending")} />
       </form>
       <div className="flex flex-col gap-3 sm:flex-row">
+        <Link className={secondaryButton} href={`/${locale}/wallet`}>{t(locale, "nav.wallet")}</Link>
+        <Link className={secondaryButton} href={`/${locale}/sell/earnings`}>{t(locale, "earnings.title")}</Link>
         <Link className={secondaryButton} href={`/${locale}/orders`}>{t(locale, "auth.buying")}</Link>
         <Link className={secondaryButton} href={`/${locale}/sell`}>{t(locale, "auth.selling")}</Link>
         <Link className={secondaryButton} href={`/${locale}/dashboard`}>{t(locale, "nav.metrics")}</Link>

@@ -13,5 +13,6 @@
 | [0009](0009-vertical-packs.md) | Vertical is data. Tender writing is the first pack |
 | [0010](0010-reinforcement-learning.md) | Reward capture, tenant consent, offline eval, bandit flag. No automatic fine-tuning |
 | [0011](0011-dev-environment.md) | Sydney dev cell without NAT, sized for the US$100 credit |
+| [0012](0012-audd-agentic-payments.md) | AUDD escrow for company agents, sandbox issuer and fiat off-ramp, no key custody |
 
 These records are proposed. The founder accepts them by the actions in [first-response.md](../first-response.md).

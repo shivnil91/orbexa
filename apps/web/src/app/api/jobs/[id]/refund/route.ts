@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refundHireIfHeld } from "@/lib/audd";
 import { canMutateJob } from "@/lib/job-access";
 import { readJob, refundUnreleasedJob } from "@/lib/jobs";
 import { appUrl, formLocale, redirectTo } from "@/server/http";
@@ -18,6 +19,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
   try {
     const job = await refundUnreleasedJob(existing.id);
+    if (job?.refunded && !existing.refunded) {
+      await refundHireIfHeld(job.id, user?.id ?? job.tenantId);
+    }
     if (!job) {
       return NextResponse.json({ error: "missing" }, { status: 404 });
     }

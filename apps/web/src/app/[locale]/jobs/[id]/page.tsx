@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { EscrowCard } from "@/components/escrow-card";
 import { DraftActions, DraftPoll } from "@/components/draft-tools";
 import { EvidenceMatrix } from "@/components/evidence-matrix";
 import { Notice } from "@/components/notice";
 import { RunStream } from "@/components/run-stream";
 import { primaryButton } from "@/components/styles";
+import { escrowForJob } from "@/lib/audd";
+import { formatAudd } from "@/lib/audd-format";
 import { messageFor, t } from "@/lib/i18n";
 import { canMutateJob, jobReadDecision, jobStatusKey } from "@/lib/job-access";
 import { isSupportedLocale } from "@/lib/locale";
@@ -17,7 +20,7 @@ export default async function RunPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; notice?: string }>;
 }) {
   const { locale, id } = await params;
   await connection();
@@ -45,6 +48,12 @@ export default async function RunPage({
   const draftText = job.paragraphs.join("\n\n");
   const matrixReady = job.cursor >= 2 && transcript;
   const claimsReady = job.cursor >= 3 && transcript;
+  let escrow = null;
+  try {
+    escrow = await escrowForJob(job.id);
+  } catch {
+    escrow = null;
+  }
   return (
     <main id="content" className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6 px-4 py-8 sm:px-8 sm:py-12">
       <header>
@@ -54,6 +63,24 @@ export default async function RunPage({
         {ready ? <p className="mt-2 text-sm leading-6 text-muted">{t(locale, "run.honest")}</p> : null}
       </header>
       {error ? <Notice tone="error">{error}</Notice> : null}
+      {query.notice === "audd_disputed" ? <Notice tone="info">{t(locale, "escrow.disputed")}</Notice> : null}
+      {query.notice === "audd_refunded" ? <Notice tone="info">{t(locale, "escrow.refundedNote")}</Notice> : null}
+      {query.notice === "audd_funded" ? <Notice tone="info">{t(locale, "escrow.funded")}</Notice> : null}
+      {escrow ? (
+        <EscrowCard
+          dispute={allowMutate && escrow.status === "funded" ? { jobId: job.id } : undefined}
+          locale={locale}
+          note={escrow.status === "released" ? t(locale, "escrow.releasedNote") : escrow.status === "refunded" ? t(locale, "escrow.refundedNote") : t(locale, "escrow.hold")}
+          refundToWallet={allowMutate && (escrow.status === "funded" || escrow.status === "disputed") ? { jobId: job.id } : undefined}
+          rows={[
+            { label: t(locale, "checkout.auddTotal"), value: formatAudd(escrow.amountMinor) },
+            { label: t(locale, "escrow.fee"), value: formatAudd(escrow.platformFeeMinor) },
+            { label: t(locale, "escrow.specialist"), value: formatAudd(escrow.specialistMinor) },
+            { label: t(locale, "escrow.review"), value: formatAudd(escrow.reviewFeeMinor) },
+          ]}
+          status={escrow.status}
+        />
+      ) : null}
       {job.status === "checkout" ? (
         <Notice>
           {t(locale, "run.unpaid")} <Link className="underline" href={`/${locale}/checkout?job=${job.id}`}>{t(locale, "run.return")}</Link>
@@ -107,6 +134,9 @@ export default async function RunPage({
           ) : null}
         </>
       )}
+      {allowMutate && job.status === "waiting_for_buyer" && escrow && (escrow.status === "funded" || escrow.status === "disputed") ? (
+        <p className="text-sm leading-6">{t(locale, "escrow.releaseNote")}</p>
+      ) : null}
       {allowMutate && job.status === "waiting_for_buyer" ? (
         <form action={`/api/jobs/${job.id}/feedback`} method="post">
           <input type="hidden" name="locale" value={locale} />

@@ -18,7 +18,7 @@ export default async function LocaleLayout({
   const links = [
     { href: `/${active}/get`, label: t(active, "home.buyerDoor") },
     { href: `/${active}/earn`, label: t(active, "home.sellerDoor") },
-    ...(user ? [{ href: `/${active}/orders`, label: t(active, "nav.orders") }] : []),
+    ...(user ? [{ href: `/${active}/orders`, label: t(active, "nav.orders") }, { href: `/${active}/wallet`, label: t(active, "nav.wallet") }] : []),
     ...(user?.admin ? [{ href: `/${active}/admin`, label: t(active, "nav.admin") }] : []),
   ];
   return (
