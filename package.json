@@ -9,5 +9,10 @@
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test && node --test scripts/blind-images.test.mjs"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@7": "7.1.1"
+    }
   }
 }

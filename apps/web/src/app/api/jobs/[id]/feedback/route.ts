@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { FeedbackKind } from "@orbexa/db/feedback.ts";
+import { auddErrorCode, releaseHireIfFunded } from "@/lib/audd";
 import { canMutateJob } from "@/lib/job-access";
 import { readJob, recordJobFeedback } from "@/lib/jobs";
 import { appUrl, formLocale, redirectTo } from "@/server/http";
@@ -32,6 +33,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const distance = form.get("editDistance");
   const rating = form.get("rating");
   const reason = String(form.get("reason") ?? "");
+  if (kind === "buyer_approve") {
+    try {
+      await releaseHireIfFunded(existing.id, user?.id ?? existing.tenantId);
+    } catch (error) {
+      return redirectTo(request, `/${locale}/jobs/${existing.id}`, { error: auddErrorCode(error) });
+    }
+  }
   try {
     const job = await recordJobFeedback(existing.id, {
       kind: kind as FeedbackKind,

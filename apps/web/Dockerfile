@@ -10,12 +10,14 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/db/package.json packages/db/package.json
+COPY packages/payments/package.json packages/payments/package.json
 COPY services/api/package.json services/api/package.json
 RUN pnpm install --frozen-lockfile --filter @orbexa/web...
 
 FROM deps AS build
 COPY apps/web apps/web
 COPY packages/db packages/db
+COPY packages/payments packages/payments
 RUN pnpm --filter @orbexa/web build
 
 # pg is pure JavaScript. 8.23.1 is the version pinned in pnpm-lock.yaml.

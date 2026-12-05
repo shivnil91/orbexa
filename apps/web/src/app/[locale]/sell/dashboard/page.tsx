@@ -66,6 +66,7 @@ export default async function SellerDashboardPage({
         <h2 className="text-lg font-semibold">{t(locale, "seller.earnings")}</h2>
         <p className="mt-2 text-3xl">{formatMoney(BigInt(earnings), "USD", locale)}</p>
         <p className="mt-2 text-sm leading-6 text-muted">{t(locale, "seller.earningsNote")}</p>
+        <p className="mt-3 text-sm"><Link className="underline" href={`/${locale}/sell/earnings`}>{t(locale, "seller.auddLink")}</Link></p>
       </section>
       <section className="rounded-2xl border border-line p-5">
         <h2 className="text-lg font-semibold">{t(locale, "seller.connectTitle")}</h2>
